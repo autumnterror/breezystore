@@ -1,0 +1,724 @@
+basePath: /
+definitions:
+  views.App:
+    properties:
+      age_rating:
+        type: integer
+      apk_url:
+        type: string
+      category:
+        $ref: '#/definitions/views.AppCategory'
+      description:
+        type: string
+      developer_name:
+        type: string
+      embedding:
+        additionalProperties:
+          format: float64
+          type: number
+        description: Embedding приложения
+        type: object
+      icon_url:
+        allOf:
+        - $ref: '#/definitions/views.AppIcon'
+        description: 'Иконка приложения: small + large'
+      id:
+        type: string
+      images:
+        description: Галерея (скриншоты)
+        items:
+          $ref: '#/definitions/views.AppImage'
+        type: array
+      name:
+        type: string
+      rating:
+        type: number
+      tags:
+        items:
+          $ref: '#/definitions/views.AppTag'
+        type: array
+    type: object
+  views.AppCategory:
+    enum:
+    - game
+    - music
+    - productivity
+    - social
+    - education
+    - health
+    - finance
+    - new
+    - editors_choice
+    type: string
+    x-enum-varnames:
+    - CategoryGame
+    - CategoryMusic
+    - CategoryProductivity
+    - CategorySocial
+    - CategoryEducation
+    - CategoryHealth
+    - CategoryFinance
+    - CategoryNew
+    - CategoryEditorsChoice
+  views.AppIcon:
+    properties:
+      large:
+        type: string
+      small:
+        type: string
+    type: object
+  views.AppImage:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      url:
+        type: string
+    type: object
+  views.AppTag:
+    enum:
+    - offline
+    - ad_free
+    - open_source
+    - ai_powered
+    - education
+    - productivity
+    - trending
+    - new
+    type: string
+    x-enum-varnames:
+    - TagOffline
+    - TagAdFree
+    - TagOpenSource
+    - TagAIPowered
+    - TagEducation
+    - TagProductivity
+    - TagTrending
+    - TagNew
+  views.CatalogFilters:
+    properties:
+      categories:
+        items:
+          $ref: '#/definitions/views.AppCategory'
+        type: array
+      freeOnly:
+        type: boolean
+      maxPrice:
+        type: number
+      minRating:
+        type: number
+    type: object
+  views.FilteredCatalogRequest:
+    properties:
+      filters:
+        $ref: '#/definitions/views.CatalogFilters'
+      limit:
+        type: integer
+      userEmbedding:
+        $ref: '#/definitions/views.UserEmbedding'
+    type: object
+  views.HomePageRequest:
+    properties:
+      limitPerSection:
+        type: integer
+      userEmbedding:
+        $ref: '#/definitions/views.UserEmbedding'
+    type: object
+  views.SWGError:
+    properties:
+      error:
+        example: error
+        type: string
+    type: object
+  views.Section:
+    properties:
+      apps:
+        items:
+          $ref: '#/definitions/views.App'
+        type: array
+      category:
+        $ref: '#/definitions/views.AppCategory'
+      header:
+        type: string
+      id:
+        type: string
+    type: object
+  views.User:
+    properties:
+      created_at:
+        type: integer
+      embedding:
+        $ref: '#/definitions/views.UserEmbedding'
+      id:
+        type: string
+      name:
+        type: string
+      updated_at:
+        type: integer
+    type: object
+  views.UserEmbedding:
+    properties:
+      values:
+        additionalProperties:
+          format: float64
+          type: number
+        type: object
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: help@breezynotes.ru
+    name: Alex "bustard" Provor
+    url: https://contacts.breezynotes.ru
+  description: yoyo
+  termsOfService: https://about.breezynotes.ru/
+  title: breezystore rest api
+  version: 0.1-.-infDev
+paths:
+  /api/app:
+    get:
+      consumes:
+      - application/json
+      description: Возвращает приложение по appId.
+      parameters:
+      - description: App ID
+        in: query
+        name: appId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/views.App'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/views.SWGError'
+      summary: Get app by ID
+      tags:
+      - app
+  /api/app/by-category:
+    get:
+      consumes:
+      - application/json
+      description: Возвращает список приложений по категории, отсортированных по рейтингу
+        по убыванию.
+      parameters:
+      - description: App category (game, music, productivity, social, education, health,
+          finance)
+        in: query
+        name: category
+        required: true
+        type: string
+      - description: Max number of apps to return (default 20)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/views.App'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/views.SWGError'
+      summary: Get apps by category
+      tags:
+      - app
+  /api/catalog/filtered:
+    post:
+      consumes:
+      - application/json
+      description: Возвращает отфильтрованный и отсортированный список приложений
+        на основе фильтров и embedding пользователя.
+      parameters:
+      - description: Filtered catalog request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/views.FilteredCatalogRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/views.App'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/views.SWGError'
+      summary: Get filtered catalog
+      tags:
+      - catalog
+  /api/catalog/homepage:
+    post:
+      consumes:
+      - application/json
+      description: Возвращает секции главной страницы с приложениями. Внутри секций
+        приложения могут быть отсортированы по embedding пользователя.
+      parameters:
+      - description: Homepage request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/views.HomePageRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/views.Section'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/views.SWGError'
+      summary: Get homepage sections
+      tags:
+      - catalog
+  /api/catalog/new:
+    get:
+      consumes:
+      - application/json
+      description: Возвращает список новых приложений, отсортированных по дате добавления
+        по убыванию.
+      parameters:
+      - description: Max number of apps to return (default 20)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/views.App'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/views.SWGError'
+      summary: Get new apps
+      tags:
+      - catalog
+  /api/catalog/personalized:
+    post:
+      consumes:
+      - application/json
+      description: Возвращает персонализированный список приложений на основе переданного
+        embedding пользователя.
+      parameters:
+      - description: Max number of apps to return (default 20)
+        in: query
+        name: limit
+        type: integer
+      - description: User embedding
+        in: body
+        name: embedding
+        required: true
+        schema:
+          $ref: '#/definitions/views.UserEmbedding'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/views.App'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/views.SWGError'
+      summary: Get personalized catalog
+      tags:
+      - catalog
+  /api/catalog/popular:
+    get:
+      consumes:
+      - application/json
+      description: Возвращает список самых популярных приложений, отсортированных
+        по рейтингу по убыванию.
+      parameters:
+      - description: Max number of apps to return (default 20)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/views.App'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/views.SWGError'
+      summary: Get popular apps
+      tags:
+      - catalog
+  /api/health:
+    get:
+      description: Проверяет, что API живо и может отвечать
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Health check
+      tags:
+      - system
+  /api/sections:
+    get:
+      consumes:
+      - application/json
+      description: Возвращает список секций (без приложений).
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/views.Section'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/views.SWGError'
+      summary: Get sections list
+      tags:
+      - section
+  /api/sections/apps:
+    get:
+      consumes:
+      - application/json
+      description: Возвращает список приложений внутри секции.
+      parameters:
+      - description: Section ID
+        in: query
+        name: sectionId
+        required: true
+        type: string
+      - description: Max number of apps to return (default 20)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/views.App'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/views.SWGError'
+      summary: Get apps in section
+      tags:
+      - section
+  /api/user:
+    get:
+      consumes:
+      - application/json
+      description: Возвращает пользователя по userId. Если пользователь не найден
+        — 404.
+      parameters:
+      - description: User ID
+        in: query
+        name: userId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/views.User'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/views.SWGError'
+      summary: Get user by ID
+      tags:
+      - user
+  /api/user/create:
+    post:
+      consumes:
+      - application/json
+      description: Создаёт нового пользователя. Задает новый айди
+      parameters:
+      - description: User info
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/views.User'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/views.User'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/views.SWGError'
+      summary: Create new user
+      tags:
+      - user
+  /api/user/embedding:
+    get:
+      consumes:
+      - application/json
+      description: Возвращает вектор предпочтений пользователя (embedding).
+      parameters:
+      - description: User ID
+        in: query
+        name: userId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/views.UserEmbedding'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/views.SWGError'
+      summary: Get user embedding
+      tags:
+      - user
+    post:
+      consumes:
+      - application/json
+      description: Обновляет вектор предпочтений пользователя. Перезаписывает весь
+        embedding.
+      parameters:
+      - description: User ID
+        in: query
+        name: userId
+        required: true
+        type: string
+      - description: User embedding payload
+        in: body
+        name: embedding
+        required: true
+        schema:
+          $ref: '#/definitions/views.UserEmbedding'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: no content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/views.SWGError'
+      summary: Update user embedding
+      tags:
+      - user
+  /api/user/favorites:
+    get:
+      consumes:
+      - application/json
+      description: Возвращает список избранных приложений пользователя.
+      parameters:
+      - description: User ID
+        in: query
+        name: userId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/views.App'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/views.SWGError'
+      summary: Get user favorite apps
+      tags:
+      - user
+  /api/user/favorites/add:
+    post:
+      consumes:
+      - application/json
+      description: Добавляет приложение в избранное пользователя.
+      parameters:
+      - description: User ID
+        in: query
+        name: userId
+        required: true
+        type: string
+      - description: App ID
+        in: query
+        name: appId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: no content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/views.SWGError'
+      summary: Add app to user favorites
+      tags:
+      - user
+  /api/user/favorites/remove:
+    delete:
+      consumes:
+      - application/json
+      description: Удаляет приложение из избранного пользователя.
+      parameters:
+      - description: User ID
+        in: query
+        name: userId
+        required: true
+        type: string
+      - description: App ID
+        in: query
+        name: appId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: no content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/views.SWGError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/views.SWGError'
+      summary: Remove app from user favorites
+      tags:
+      - user
+schemes:
+- http
+swagger: "2.0"
